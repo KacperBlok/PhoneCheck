@@ -50,6 +50,19 @@ To switch from Demo mode to a live external data provider (e.g. SickW, IMEI.info
 
 ---
 
+## Roadmap
+
+Planned next steps to evolve PhoneCheck from a base MVP into a full production SaaS:
+
+- **Live IMEI & Carrier Providers:** Integrate paid APIs (e.g. SickW, IMEI.info, GSMA Device Check) behind `ImeiProviderAdapter` for real-time FMI, SIM-lock, MDM, and Blacklist lookups.
+- **Expanded TAC Database:** Import a full open-source TAC dataset (e.g. Osmocom TAC DB) for broader device and manufacturer coverage offline.
+- **Authentication & Database:** Add user accounts, persistent check history, and server-side quota enforcement (e.g. Supabase / PostgreSQL).
+- **Payments & Subscriptions:** Integrate Stripe for Plus and Premium plans, webhook-driven tier upgrades, and invoice generation.
+- **Monitoring & Alerts:** Add scheduled IMEI watchlists for Premium users to notify buyers/resellers if a device gets blacklisted after purchase.
+- **E2E Testing:** Add Playwright browser tests covering IMEI validation, tier simulator gating, and report export flows.
+
+---
+
 ## Tech Stack
 
 - **Framework:** Next.js 16 (App Router, TypeScript)
