@@ -4,6 +4,10 @@ A base (MVP) SaaS web application for verifying used smartphones before buying: 
 
 > **Project status:** Base version with working local logic and a `MockImeiProvider` adapter layer. It does not yet connect to paid external B2B registries (Apple GSX, GSMA Device Check) or private carrier billing systems.
 
+## Preview
+
+![PhoneCheck UI Preview](./docs/screenshot.jpg)
+
 ---
 
 ## What works out of the box (no API keys required)
