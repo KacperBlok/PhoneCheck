@@ -1,74 +1,74 @@
 # PhoneCheck
 
-Projekt bazowy (MVP) aplikacji webowej typu SaaS do weryfikacji telefonów przed zakupem z drugiej ręki: walidacji IMEI / numeru seryjnego, przeglądu blokad (SIM-lock, iCloud / Find My, MDM, Google FRP, Blacklist GSMA) oraz oceny ryzyka blokady ratalnej przez operatora.
+A base (MVP) SaaS web application for verifying used smartphones before buying: IMEI / Serial Number validation, lock checks (SIM-lock, iCloud / Find My, MDM, Google FRP, GSMA Blacklist), and carrier installment block risk assessment.
 
-> **Status projektu:** wersja bazowa z działającą logiką lokalną i warstwą adaptera `MockImeiProvider`. Nie łączy się jeszcze z płatnymi, zewnętrznymi bazami B2B (Apple GSX, GSMA Device Check) ani prywatnymi systemami bilingowymi operatorów.
-
----
-
-## Co działa już teraz (bez kluczy API)
-
-- **Walidacja IMEI i Serial Number (`src/lib/domain/imeiValidator.ts`):**
-  - Sprawdzanie 15-cyfrowego IMEI algorytmem **Luhn** wraz z podpowiedzią brakującej/błędnej cyfry kontrolnej.
-  - Wyciąganie 8-cyfrowego kodu **TAC** oraz rozpoznawanie alfanumerycznych numerów seryjnych (8–14 znaków).
-- **Lokalny dekoder TAC (`src/lib/domain/tacDatabase.ts`):**
-  - Rozpoznawanie popularnych modeli (Apple, Samsung, Google Pixel, Xiaomi) oraz organizacji nadawczej RBI (`BABT`, `CTIA`, `TAF`) po pierwszych 8 cyfrach IMEI.
-- **Silnik ryzyka operatora i rat (`src/lib/domain/riskEngine.ts`):**
-  - Wyliczanie wskaźnika ryzyka (`0–100`) i poziomu (`low`, `medium`, `high`, `critical`) z czytelnym wyjaśnieniem mechanizmu blokad ratalnych (*non-payment*).
-  - Interaktywna lista kontrolna *„Na co uważać przed zakupem z drugiej ręki”*.
-- **Darmowa weryfikacja u polskich operatorów (`src/lib/domain/carrierCheckers.ts`):**
-  - Szybkie kopiowanie IMEI i bezpośrednie odnośniki do oficjalnych formularzy **Play**, **Orange**, **T-Mobile** i **Plus**.
-- **System planów i symulator tierów (`src/lib/domain/subscriptionTier.ts`):**
-  - **Free + Ads:** limit dzienny, dyskretny slot reklamowy, możliwość odblokowania +1 sprawdzenia po reklamie.
-  - **Plus:** wyższy limit, brak reklam, pełne szczegóły blokad (iCloud/FMI, MDM, FRP).
-  - **Premium:** tryb **Batch Check** (do 10 IMEI jednocześnie), eksport raportów do JSON i wydruk PDF.
-  - Przełącznik planów w nagłówku pozwala przetestować wszystkie ograniczenia na żywo.
+> **Project status:** Base version with working local logic and a `MockImeiProvider` adapter layer. It does not yet connect to paid external B2B registries (Apple GSX, GSMA Device Check) or private carrier billing systems.
 
 ---
 
-## Architektura projektu
+## What works out of the box (no API keys required)
+
+- **IMEI & Serial Number Validator (`src/lib/domain/imeiValidator.ts`):**
+  - 15-digit IMEI validation using the **Luhn** algorithm with missing/invalid check digit hints.
+  - 8-digit **TAC** extraction and alphanumeric Serial Number detection (8-14 characters).
+- **Local TAC Decoder (`src/lib/domain/tacDatabase.ts`):**
+  - Identifies popular models (Apple, Samsung, Google Pixel, Xiaomi) and the Reporting Body Identifier (`BABT`, `CTIA`, `TAF`) from the first 8 digits of an IMEI.
+- **Carrier & Installment Risk Engine (`src/lib/domain/riskEngine.ts`):**
+  - Computes a risk score (`0-100`) and level (`low`, `medium`, `high`, `critical`) with an explanation of how carrier non-payment blocks work.
+  - Interactive second-hand buyer checklist.
+- **Free Official Polish Carrier Checkers (`src/lib/domain/carrierCheckers.ts`):**
+  - One-click IMEI copy and direct links to official free verification forms for **Play**, **Orange**, **T-Mobile**, and **Plus**.
+- **Subscription Tiers & Simulator (`src/lib/domain/subscriptionTier.ts`):**
+  - **Free + Ads:** daily quota, discrete ad slot, and +1 bonus check unlock via simulated ad view.
+  - **Plus:** higher quota, ad-free UI, full lock details (iCloud/FMI, MDM, FRP).
+  - **Premium:** **Batch Check** mode (up to 10 IMEIs at once), JSON export, and printable PDF view.
+  - Header tier switcher lets you test all limits and features live.
+
+---
+
+## Project Architecture
 
 ```text
 src/
 ├── app/
-│   ├── api/check/          # POST /api/check (weryfikacja pojedyncza + limity planu)
-│   ├── api/check/batch/    # POST /api/check/batch (weryfikacja grupowa dla Premium)
-│   ├── globals.css         # Tailwind CSS v4 + style druku PDF
-│   ├── layout.tsx          # Fonty Plus Jakarta Sans + JetBrains Mono
-│   └── page.tsx            # Główny workspace z MotionConfig (reducedMotion)
-├── components/             # Terminal IMEI, Dashboard raportu, Historia, Plany, AdSlot
+│   ├── api/check/          # POST /api/check (single verification + tier quota)
+│   ├── api/check/batch/    # POST /api/check/batch (batch verification for Premium)
+│   ├── globals.css         # Tailwind CSS v4 + print styles for PDF export
+│   ├── layout.tsx          # Plus Jakarta Sans + JetBrains Mono fonts
+│   └── page.tsx            # Main workspace wrapped in MotionConfig (reducedMotion)
+├── components/             # IMEI Terminal, Report Dashboard, History, Plans, AdSlot
 └── lib/
-    ├── domain/             # Czysta logika biznesowa (Luhn, TAC, RiskEngine, Tiers)
-    └── providers/          # Interfejs ImeiProviderAdapter + MockImeiProvider
+    ├── domain/             # Pure business logic (Luhn, TAC, RiskEngine, Tiers)
+    └── providers/          # ImeiProviderAdapter interface + MockImeiProvider
 ```
 
-### Podpięcie prawdziwego API w przyszłości
+### Connecting a Live API Provider
 
-Aby przełączyć aplikację z trybu Demo na zewnętrznego dostawcę danych (np. SickW, IMEI.info, GSMA), wystarczy:
-1. Dodać nową klasę implementującą `ImeiProviderAdapter` w `src/lib/providers/`.
-2. Zarejestrować ją w `src/lib/providers/providerRegistry.ts` na podstawie zmiennej środowiskowej (np. z `.env.local`).
+To switch from Demo mode to a live external data provider (e.g. SickW, IMEI.info, GSMA):
+1. Implement `ImeiProviderAdapter` in a new class inside `src/lib/providers/`.
+2. Register it in `src/lib/providers/providerRegistry.ts` using environment variables (e.g. `.env.local`).
 
 ---
 
-## Stack technologiczny
+## Tech Stack
 
 - **Framework:** Next.js 16 (App Router, TypeScript)
-- **Styl i animacje:** Tailwind CSS v4, Framer Motion, Lucide Icons
-- **Testy:** Vitest (`src/lib/domain/__tests__/`)
+- **Styling & Motion:** Tailwind CSS v4, Framer Motion, Lucide Icons
+- **Testing:** Vitest (`src/lib/domain/__tests__/`)
 
-## Uruchomienie lokalne
+## Local Development
 
 ```bash
 npm install
 npm run dev
 ```
 
-Aplikacja uruchomi się pod adresem `http://localhost:3000`.
+Open `http://localhost:3000` in your browser.
 
-### Przydatne komendy
+### Scripts
 
 ```bash
-npm test       # Uruchomienie testów jednostkowych (Vitest)
-npm run lint   # Sprawdzenie kodu (ESLint)
-npm run build  # Build produkcyjny (Next.js + TypeScript)
+npm test       # Run unit tests (Vitest)
+npm run lint   # Run ESLint
+npm run build  # Production build (Next.js + TypeScript)
 ```
