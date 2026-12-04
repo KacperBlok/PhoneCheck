@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PhoneCheck
 
-## Getting Started
+Projekt bazowy (MVP) aplikacji webowej typu SaaS do weryfikacji telefonów przed zakupem z drugiej ręki: walidacji IMEI / numeru seryjnego, przeglądu blokad (SIM-lock, iCloud / Find My, MDM, Google FRP, Blacklist GSMA) oraz oceny ryzyka blokady ratalnej przez operatora.
 
-First, run the development server:
+> **Status projektu:** wersja bazowa z działającą logiką lokalną i warstwą adaptera `MockImeiProvider`. Nie łączy się jeszcze z płatnymi, zewnętrznymi bazami B2B (Apple GSX, GSMA Device Check) ani prywatnymi systemami bilingowymi operatorów.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Co działa już teraz (bez kluczy API)
+
+- **Walidacja IMEI i Serial Number (`src/lib/domain/imeiValidator.ts`):**
+  - Sprawdzanie 15-cyfrowego IMEI algorytmem **Luhn** wraz z podpowiedzią brakującej/błędnej cyfry kontrolnej.
+  - Wyciąganie 8-cyfrowego kodu **TAC** oraz rozpoznawanie alfanumerycznych numerów seryjnych (8–14 znaków).
+- **Lokalny dekoder TAC (`src/lib/domain/tacDatabase.ts`):**
+  - Rozpoznawanie popularnych modeli (Apple, Samsung, Google Pixel, Xiaomi) oraz organizacji nadawczej RBI (`BABT`, `CTIA`, `TAF`) po pierwszych 8 cyfrach IMEI.
+- **Silnik ryzyka operatora i rat (`src/lib/domain/riskEngine.ts`):**
+  - Wyliczanie wskaźnika ryzyka (`0–100`) i poziomu (`low`, `medium`, `high`, `critical`) z czytelnym wyjaśnieniem mechanizmu blokad ratalnych (*non-payment*).
+  - Interaktywna lista kontrolna *„Na co uważać przed zakupem z drugiej ręki”*.
+- **Darmowa weryfikacja u polskich operatorów (`src/lib/domain/carrierCheckers.ts`):**
+  - Szybkie kopiowanie IMEI i bezpośrednie odnośniki do oficjalnych formularzy **Play**, **Orange**, **T-Mobile** i **Plus**.
+- **System planów i symulator tierów (`src/lib/domain/subscriptionTier.ts`):**
+  - **Free + Ads:** limit dzienny, dyskretny slot reklamowy, możliwość odblokowania +1 sprawdzenia po reklamie.
+  - **Plus:** wyższy limit, brak reklam, pełne szczegóły blokad (iCloud/FMI, MDM, FRP).
+  - **Premium:** tryb **Batch Check** (do 10 IMEI jednocześnie), eksport raportów do JSON i wydruk PDF.
+  - Przełącznik planów w nagłówku pozwala przetestować wszystkie ograniczenia na żywo.
+
+---
+
+## Architektura projektu
+
+```text
+src/
+├── app/
+│   ├── api/check/          # POST /api/check (weryfikacja pojedyncza + limity planu)
+│   ├── api/check/batch/    # POST /api/check/batch (weryfikacja grupowa dla Premium)
+│   ├── globals.css         # Tailwind CSS v4 + style druku PDF
+│   ├── layout.tsx          # Fonty Plus Jakarta Sans + JetBrains Mono
+│   └── page.tsx            # Główny workspace z MotionConfig (reducedMotion)
+├── components/             # Terminal IMEI, Dashboard raportu, Historia, Plany, AdSlot
+└── lib/
+    ├── domain/             # Czysta logika biznesowa (Luhn, TAC, RiskEngine, Tiers)
+    └── providers/          # Interfejs ImeiProviderAdapter + MockImeiProvider
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Podpięcie prawdziwego API w przyszłości
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Aby przełączyć aplikację z trybu Demo na zewnętrznego dostawcę danych (np. SickW, IMEI.info, GSMA), wystarczy:
+1. Dodać nową klasę implementującą `ImeiProviderAdapter` w `src/lib/providers/`.
+2. Zarejestrować ją w `src/lib/providers/providerRegistry.ts` na podstawie zmiennej środowiskowej (np. z `.env.local`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## Stack technologiczny
 
-To learn more about Next.js, take a look at the following resources:
+- **Framework:** Next.js 16 (App Router, TypeScript)
+- **Styl i animacje:** Tailwind CSS v4, Framer Motion, Lucide Icons
+- **Testy:** Vitest (`src/lib/domain/__tests__/`)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Uruchomienie lokalne
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm install
+npm run dev
+```
 
-## Deploy on Vercel
+Aplikacja uruchomi się pod adresem `http://localhost:3000`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Przydatne komendy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm test       # Uruchomienie testów jednostkowych (Vitest)
+npm run lint   # Sprawdzenie kodu (ESLint)
+npm run build  # Build produkcyjny (Next.js + TypeScript)
+```
